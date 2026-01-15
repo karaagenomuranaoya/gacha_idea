@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gacha Idea ✨</title>
+    <style>
+        :root {
+            --bg: #fff5f7;
+            --main: #ff85a2;
+            --sub: #ffb3c6;
+            --accent: #ff4d7d;
+            --card: #ffffff;
+            --text: #5d4046;
+        }
+
+        body {
+            font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 10px;
+            padding-bottom: 80px;
+            user-select: none;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            background: white;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(255, 133, 162, 0.2);
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            color: var(--main);
+            margin: 0;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            font-size: 0.7rem;
+            color: var(--sub);
+            font-weight: bold;
+        }
+
+        /* リスト構造 */
+        .char-item {
+            background: var(--card);
+            border-radius: 15px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            border: 2px solid transparent;
+            transition: border-color 0.3s;
+        }
+
+        .char-item:focus-within {
+            border-color: var(--sub);
+        }
+
+        /* 横並びのヘッダー部 */
+        .char-header {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            gap: 10px;
+        }
+
+        .id-badge {
+            background: var(--main);
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .name-input {
+            flex-grow: 1;
+            border: 2px solid #f0f0f0;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 1rem;
+            outline: none;
+            color: var(--text);
+        }
+
+        .toggle-btn {
+            background: var(--bg);
+            color: var(--main);
+            border: none;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* 隠れている進化入力欄 */
+        .evo-panel {
+            display: none;
+            padding: 15px;
+            background: #fffafb;
+            border-top: 1px dashed var(--sub);
+        }
+
+        .evo-panel.active {
+            display: block;
+        }
+
+        .evo-row {
+            margin-bottom: 15px;
+        }
+
+        .evo-label {
+            font-size: 0.75rem;
+            color: var(--main);
+            font-weight: bold;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .evo-textarea {
+            width: 100%;
+            border: 1px solid var(--sub);
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.9rem;
+            box-sizing: border-box;
+            outline-color: var(--main);
+            resize: none;
+            background: white;
+        }
+
+        /* 保存メッセージ */
+        #save-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: none;
+            z-index: 1000;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>💖 gacha_idea 💖</h1>
+        <div class="subtitle">100 CHARACTERS / 1000 STORIES</div>
+    </header>
+
+    <div id="main-list">
+    </div>
+
+    <div id="save-toast">Saved! ✨</div>
+
+    <script>
+        const prefixes = ["迷子の", "見習い", "駆け出し", "一人前の", "熟練の", "達人の", "師範代", "将軍", "英雄", "伝説の"];
+        const mainList = document.getElementById('main-list');
+        const toast = document.getElementById('save-toast');
+
+        // ローカルストレージからデータ取得
+        const STORAGE_KEY = 'gacha_idea_data';
+        const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+        // 100体分生成
+        for (let i = 1; i <= 100; i++) {
+            const charData = savedData[i] || { name: '', evos: [] };
+
+            const item = document.createElement('div');
+            item.className = 'char-item';
+
+            // 進化欄のHTML作成
+            let evoHtml = '';
+            prefixes.forEach((prefix, idx) => {
+                const val = charData.evos[idx] || '';
+                evoHtml += `
+                <div class="evo-row">
+                    <label class="evo-label">Lv.${idx + 1} ${prefix}</label>
+                    <textarea class="evo-textarea" 
+                              data-id="${i}" data-idx="${idx}"
+                              placeholder="${prefix}キャラの物語..."
+                              oninput="saveData()">${val}</textarea>
+                </div>
+            `;
+            });
+
+            item.innerHTML = `
+            <div class="char-header">
+                <div class="id-badge">${i}</div>
+                <input type="text" class="name-input" 
+                       data-id="${i}" data-type="name"
+                       placeholder="キャラ名を入力" 
+                       value="${charData.name}"
+                       oninput="saveData()">
+                <button class="toggle-btn" onclick="togglePanel(${i})">進化入力</button>
+            </div>
+            <div class="evo-panel" id="panel-${i}">
+                ${evoHtml}
+            </div>
+        `;
+            mainList.appendChild(item);
+        }
+
+        // 表示切り替え
+        function togglePanel(id) {
+            const panel = document.getElementById(`panel-${id}`);
+            panel.classList.toggle('active');
+            const btn = panel.previousElementSibling.querySelector('.toggle-btn');
+            btn.textContent = panel.classList.contains('active') ? '閉じる' : '進化入力';
+        }
+
+        // 保存
+        let timer;
+        function saveData() {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                const data = {};
+                // 全データを集計
+                for (let i = 1; i <= 100; i++) {
+                    const nameInput = document.querySelector(`.name-input[data-id="${i}"]`);
+                    const evoTexts = document.querySelectorAll(`.evo-textarea[data-id="${i}"]`);
+                    const evos = Array.from(evoTexts).map(t => t.value);
+                    data[i] = { name: nameInput.value, evos: evos };
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+                // 保存通知
+                toast.style.display = 'block';
+                setTimeout(() => { toast.style.display = 'none'; }, 1000);
+            }, 500); // 入力が止まって0.5秒後に保存
+        }
+    </script>
+
+</body>
+
+</html>
